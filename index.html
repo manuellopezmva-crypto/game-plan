@@ -159,7 +159,7 @@ const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
 
 let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('gp.settings2')||'{}'))}catch(e){S={...DEF}}
 const saveS=()=>{try{localStorage.setItem('gp.settings2',JSON.stringify(S))}catch(e){}};
-if(!S.off.includes('mbb'))S.off=[...S.off,'mbb']; // NCAAM starts hidden every time the app opens
+S.off=[...new Set([...S.off,'mbb','b1g'])]; // NCAAM and Big Ten start hidden every time the app opens
 
 let view=['today','week','month'].includes(location.hash.slice(1))?location.hash.slice(1):(()=>{try{return localStorage.getItem('gp.view')||'today'}catch(e){return 'today'}})();
 let mOff=0, games=[], errs=new Set(), timer=null, runId=0;
