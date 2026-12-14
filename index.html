@@ -329,7 +329,8 @@ function render(){
   if(S.off.includes(ck(g)))continue;
   if(S.star&&!w.big&&!w.fav)continue;
   shown.push([g,w]);}
- $('chips').innerHTML=LG.map(l=>`<button class="chip" data-k="${l.k}" aria-pressed="${!S.off.includes(l.k)}">${esc(l.l)}<b>${counts[l.k]||0}</b></button>`).join('');
+ const order=view==='month'?LG:LG.map((l,i)=>[l,i]).sort((x,y)=>(counts[y[0].k]||0)-(counts[x[0].k]||0)||x[1]-y[1]).map(x=>x[0]); // most games first on Today / This week
+ $('chips').innerHTML=order.map(l=>`<button class="chip" data-k="${l.k}" aria-pressed="${!S.off.includes(l.k)}">${esc(l.l)}<b>${counts[l.k]||0}</b></button>`).join('');
  shown.sort((a,b)=>new Date(a[0].t)-new Date(b[0].t));
  if(view==='today')shown.sort((a,b)=>(a[0].st==='in'?0:1)-(b[0].st==='in'?0:1));
  const allDown=errs.size>=3;
