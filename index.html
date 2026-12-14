@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d0e10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Game Plan">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Game Plan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ee,#0d0e10);--card:light-dark(#fff,#17191c);--ink:light-dark(#121315,#f2f2f0);--mute:light-dark(#6b6e74,#9a9ea6);--line:light-dark(#e4e2dd,#26292e);--acc:#ff5f05;--live:#e5383b;--chip:light-dark(#ebe9e4,#22252a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{position:sticky;top:0;padding-top:env(safe-area-inset-top);z-index:5;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.wrap{max-width:860px;margin:0 auto;padding:0 16px}
+.top{display:flex;align-items:center;gap:12px;padding:14px 0 10px}
+h1{margin:0;font-size:30px;line-height:1.05;font-stretch:72%;font-weight:800;letter-spacing:-.01em;flex:1}
+h1 span{color:var(--acc)}
+.icon{border:1px solid var(--line);background:var(--card);border-radius:12px;height:40px;min-width:40px;padding:0 12px;font-weight:600}
+.icon[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--chip);border-radius:12px;padding:3px;gap:3px}
+.tabs button{border:0;background:none;border-radius:9px;height:38px;font-weight:700}
+.tabs button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px #0002}
+.sub{display:flex;align-items:center;gap:8px;padding:10px 0 12px;flex-wrap:wrap}
+.chips{display:flex;gap:6px;overflow-x:auto;flex:1;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:5px 11px;font-size:13px;font-weight:600}
+.chip[aria-pressed=false]{opacity:.45}
+.chip b{font-weight:800;margin-left:4px;color:var(--mute)}
+.month{display:flex;align-items:center;gap:6px;font-weight:700}
+.month[hidden]{display:none}
+.month button{border:1px solid var(--line);background:var(--card);border-radius:9px;width:34px;height:34px}
+.prog{height:3px;background:var(--acc);width:0;transition:width .2s}
+</style>
+<header>
+<div class="wrap">
+ <div class="top"><h1>Game <span>Plan</span></h1>
+  <button class="icon" id="star" aria-pressed="false" title="Only favorites and big games">★ Big games</button>
+  <button class="icon" id="refresh" title="Refresh">↻</button>
+  <button class="icon" id="gear" title="Settings">⚙</button></div>
+ <div class="tabs" role="group"><button data-v="today">Today</button><button data-v="week">This week</button><button data-v="month">Month</button></div>
+ <div class="sub"><div class="month" id="mnav" hidden><button id="mprev" aria-label="Previous month">‹</button><span id="mlabel"></span><button id="mnext" aria-label="Next month">›</button></div><div class="chips" id="chips"></div></div>
+</div>
+<div class="prog" id="prog"></div>
+</header>
+
+<style>
+main{padding:8px 0 30px}
+.day{margin:18px 0 6px;display:flex;align-items:baseline;gap:10px}
+.day h2{margin:0;font-size:22px;font-stretch:75%;font-weight:800;line-height:1.1}
+.day small{color:var(--mute);font-weight:600}
+.g{display:grid;grid-template-columns:76px minmax(0,1fr);gap:4px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:8px 0;text-decoration:none;color:inherit}
+.g:hover{border-color:var(--mute)}
+.g.fav{border-left:4px solid var(--acc)}
+.g.live{border-color:var(--live)}
+.when{font-weight:800;font-size:16px;font-stretch:85%}
+.when .lg{display:block;font-size:11px;font-weight:800;color:var(--mute);margin-top:3px;letter-spacing:.02em}
+.when.live{color:var(--live)}
+.when.post{color:var(--mute)}
+.tm{display:flex;align-items:center;gap:8px;min-height:26px}
+.tm img{width:22px;height:22px;object-fit:contain;flex:none}
+.tm .nm{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tm .rk{font-size:12px;font-weight:800;color:var(--mute);margin-right:-3px}
+.tm .rec{font-size:12px;color:var(--mute)}
+.tm .sc{margin-left:auto;font-weight:800;font-size:17px;font-variant-numeric:tabular-nums}
+.tm.lose{opacity:.55}
+.meta{grid-column:2;display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute)}
+.meta .note{color:var(--ink);font-weight:600}
+.tag{font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;background:var(--chip);color:var(--ink)}
+.tag.big{background:var(--acc);color:#fff}
+.empty{color:var(--mute);padding:30px 0;text-align:center}
+.err{background:light-dark(#fff1ef,#2a1613);border:1px solid var(--live);border-radius:12px;padding:10px 14px;margin:12px 0;font-size:14px}
+footer{color:var(--mute);font-size:13px;padding:0 0 calc(40px + env(safe-area-inset-bottom))}
+@media(max-width:520px){.g{grid-template-columns:62px minmax(0,1fr);gap:2px 10px;padding:10px 12px}.meta{grid-column:1/-1}h1{font-size:26px}#star{font-size:0;padding:0}#star::after{content:"★";font-size:16px}}
+</style>
+<main class="wrap" id="list"><div class="empty">Loading schedule…</div></main>
+<footer class="wrap" id="foot"></footer>
+
+<style>
+dialog{border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--ink);padding:0;width:min(560px,94vw);max-height:88vh}
+dialog::backdrop{background:#0008}
+dialog form{padding:18px 20px}
+dialog h3{margin:0 0 4px;font-size:22px;font-stretch:75%}
+dialog p{margin:0 0 8px;color:var(--mute);font-size:13px}
+.row{display:grid;grid-template-columns:120px minmax(0,1fr);gap:8px;align-items:center;margin:8px 0}
+.row select{height:40px;border:1px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);font-size:16px}
+.chk{display:flex;gap:8px;align-items:center;margin:8px 0}
+.chk input{width:18px;height:18px;accent-color:var(--acc)}
+.act{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.act button{height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:700}
+.act .pri{background:var(--acc);border-color:var(--acc);color:#fff}
+</style>
+<dialog id="dlg"><form method="dialog" id="sform">
+ <h3>Settings</h3><p>Saved in this browser.</p>
+ <div class="row"><label for="mbbMode">College hoops</label><select id="mbbMode"><option value="any">Illinois + any Top 25 + any Big Ten</option><option value="rank">Illinois + any Top 25</option><option value="both">Illinois + ranked vs ranked + Big Ten</option></select></div>
+ <div class="row"><label for="vbMode">Volleyball</label><select id="vbMode"><option value="any">Tournament + any Top 25 team</option><option value="both">Tournament + ranked vs ranked</option></select></div>
+ <div class="row"><label for="cfbMode">College football</label><select id="cfbMode"><option value="big">Playoff + Illinois + ranked vs ranked</option><option value="cfp">Playoff + Illinois only</option></select></div>
+ <label class="chk"><input type="checkbox" id="spring"> Include Dodgers/Cardinals spring training</label>
+ <label class="chk"><input type="checkbox" id="f1prac"> Show F1 practice sessions</label>
+ <label class="chk"><input type="checkbox" id="showOdds"> Show betting line</label>
+ <label class="chk"><input type="checkbox" id="showPast"> Show finished games (week & month views)</label>
+ <div class="act"><button value="cancel">Cancel</button><button class="pri" value="save">Save</button></div>
+</form></dialog>
+
+<script>
+/* Schedules pulled Dec 14, 2026 from each team's / league's own site. */
+const PULLED='Dec 14, 2026';
+// NHL.com — St. Louis Blues 2026-27 (UTC start, away, home, TV)
+const BLUES=[["2026-12-16T01:00Z","Winnipeg|Jets|WPG","St. Louis|Blues|STL","BN+/STLNHL"],["2026-12-18T00:00Z","St. Louis|Blues|STL","Boston|Bruins|BOS","BN+/STLNHL"],["2026-12-20T00:00Z","St. Louis|Blues|STL","Washington|Capitals|WSH","BN+/STLNHL"],["2026-12-22T00:00Z","St. Louis|Blues|STL","Florida|Panthers|FLA","BN+/STLNHL"],["2026-12-23T00:00Z","St. Louis|Blues|STL","Tampa Bay|Lightning|TBL","TNT/truTV/HBO MAX"],["2026-12-27T22:00Z","New York|Rangers|NYR","St. Louis|Blues|STL","BN+/STLNHL"],["2026-12-30T02:00Z","St. Louis|Blues|STL","Colorado|Avalanche|COL","BN+/STLNHL"],["2026-12-31T20:00Z","St. Louis|Blues|STL","Vegas|Golden Knights|VGK","BN+/STLNHL"],["2027-01-03T00:00Z","St. Louis|Blues|STL","Minnesota|Wild|MIN","BN+/STLNHL"],["2027-01-04T00:00Z","Calgary|Flames|CGY","St. Louis|Blues|STL","BN+/STLNHL"],["2027-01-06T00:00Z","St. Louis|Blues|STL","Carolina|Hurricanes|CAR","BN+/STLNHL"],["2027-01-09T01:00Z","Ottawa|Senators|OTT","St. Louis|Blues|STL","BN+/STLNHL"],["2027-01-14T03:00Z","St. Louis|Blues|STL","Los Angeles|Kings|LAK","BN+/STLNHL"],["2027-01-15T03:00Z","St. Louis|Blues|STL","Anaheim|Ducks|ANA","BN+/STLNHL/Prime Video"],["2027-01-17T00:00Z","Minnesota|Wild|MIN","St. Louis|Blues|STL","BN+/STLNHL"],["2027-01-19T00:30Z","St. Louis|Blues|STL","Toronto|Maple Leafs|TOR","BN+/STLNHL"],["2027-01-22T00:00Z","St. Louis|Blues|STL","Montréal|Canadiens|MTL","BN+/STLNHL"],["2027-01-24T00:00Z","Toronto|Maple Leafs|TOR","St. Louis|Blues|STL","BN+/STLNHL"],["2027-01-27T01:00Z","Chicago|Blackhawks|CHI","St. Louis|Blues|STL","ESPN+/HULU/Disney+"],["2027-01-29T01:00Z","Colorado|Avalanche|COL","St. Louis|Blues|STL","BN+/STLNHL"],["2027-01-30T20:30Z","Vancouver|Canucks|VAN","St. Louis|Blues|STL","BN+/STLNHL"],["2027-02-10T01:00Z","Los Angeles|Kings|LAK","St. Louis|Blues|STL","BN+/STLNHL"],["2027-02-13T01:00Z","St. Louis|Blues|STL","Edmonton|Oilers|EDM","BN+/STLNHL"],["2027-02-14T03:00Z","St. Louis|Blues|STL","Seattle|Kraken|SEA","BN+/STLNHL/Prime Video"],["2027-02-16T01:00Z","Philadelphia|Flyers|PHI","St. Louis|Blues|STL","BN+/STLNHL"],["2027-02-18T00:30Z","St. Louis|Blues|STL","Chicago|Blackhawks|CHI","BN+/STLNHL"],["2027-02-20T00:00Z","St. Louis|Blues|STL","Winnipeg|Jets|WPG","BN+/STLNHL"],["2027-02-21T23:00Z","Utah|Mammoth|UTA","St. Louis|Blues|STL","BN+/STLNHL"],["2027-02-26T01:00Z","Vancouver|Canucks|VAN","St. Louis|Blues|STL","BN+/STLNHL"],["2027-02-27T21:00Z","Minnesota|Wild|MIN","St. Louis|Blues|STL","BN+/STLNHL"],["2027-03-01T02:00Z","Dallas|Stars|DAL","St. Louis|Blues|STL","ESPN"],["2027-03-05T00:00Z","St. Louis|Blues|STL","Buffalo|Sabres|BUF","BN+/STLNHL"],["2027-03-07T20:30Z","St. Louis|Blues|STL","Philadelphia|Flyers|PHI","TNT/truTV/HBO MAX"],["2027-03-10T01:00Z","Nashville|Predators|NSH","St. Louis|Blues|STL","BN+/STLNHL"],["2027-03-12T01:00Z","San Jose|Sharks|SJS","St. Louis|Blues|STL","BN+/STLNHL"],["2027-03-13T23:30Z","Anaheim|Ducks|ANA","St. Louis|Blues|STL","BN+/STLNHL"],["2027-03-16T01:40Z","St. Louis|Blues|STL","Seattle|Kraken|SEA","BN+/STLNHL/Prime Video"],["2027-03-19T01:00Z","St. Louis|Blues|STL","Edmonton|Oilers|EDM","BN+/STLNHL"],["2027-03-21T02:00Z","St. Louis|Blues|STL","Vancouver|Canucks|VAN","BN+/STLNHL"],["2027-03-22T00:00Z","St. Louis|Blues|STL","Calgary|Flames|CGY","BN+/STLNHL"],["2027-03-24T00:00Z","St. Louis|Blues|STL","Winnipeg|Jets|WPG","BN+/STLNHL"],["2027-03-26T00:00Z","New York|Islanders|NYI","St. Louis|Blues|STL","BN+/STLNHL"],["2027-03-27T23:00Z","St. Louis|Blues|STL","Columbus|Blue Jackets|CBJ","BN+/STLNHL"],["2027-03-29T00:30Z","Buffalo|Sabres|BUF","St. Louis|Blues|STL","ESPN"],["2027-04-02T00:00Z","Calgary|Flames|CGY","St. Louis|Blues|STL","BN+/STLNHL"],["2027-04-04T02:30Z","St. Louis|Blues|STL","Los Angeles|Kings|LAK","BN+/STLNHL"],["2027-04-05T01:30Z","St. Louis|Blues|STL","San Jose|Sharks|SJS","ESPN"],["2027-04-07T02:30Z","St. Louis|Blues|STL","Vegas|Golden Knights|VGK","ESPN"],["2027-04-09T00:00Z","Seattle|Kraken|SEA","St. Louis|Blues|STL","BN+/STLNHL"],["2027-04-10T23:00Z","Utah|Mammoth|UTA","St. Louis|Blues|STL","BN+/STLNHL"]];
+// FightingIllini.com — Illinois men's basketball 2026-27 (Central time, opponent, vs/at/n, TV, note)
+const ILLINI=[["2026-12-20T18:30","Missouri","n","ESPN2","Braggin' Rights · Enterprise Center, St. Louis"],["2026-12-29T18:00","Seattle","vs","B1G+"],["2027-01-02T19:00","Wisconsin","at","FOX"],["2027-01-05T20:00","Purdue","vs","Peacock/NBCSN"],["2027-01-09T15:00","Ohio State","vs","CBS"],["2027-01-13T20:00","Northwestern","at","BTN"],["2027-01-16T13:00","Maryland","at","Peacock/NBCSN"],["2027-01-19T20:00","Nebraska","vs","Peacock/NBCSN"],["2027-01-24T11:00","Indiana","at","CBS"],["2027-01-27T20:00","USC","vs","BTN"],["2027-01-30T17:00","North Carolina","n","ESPN","Nashville Hoops Showdown · 5 or 5:30 pm CT"],["2027-02-02T20:00","UCLA","vs","Peacock/NBCSN"],["2027-02-05T19:00","Michigan State","vs","FOX"],["2027-02-09T18:00","Michigan","at","Peacock/NBCSN"],["2027-02-12T19:00","Purdue","at","FOX"],["2027-02-16T20:00","Northwestern","vs","BTN"],["2027-02-20T16:00","Oregon","at","FOX"],["2027-02-23T21:00","Washington","at","FS1"],["2027-02-28T12:30","Wisconsin","vs","CBS"],["2027-03-03T17:30","Rutgers","at","BTN"],["2027-03-06T19:00","Iowa","vs","FOX"],["2027-03-09T00:00","Big Ten Tournament","event","","Indianapolis · Mar 9–14, times TBA"],["2027-03-16T00:00","NCAA Tournament","event","","Mar 16 – Apr 5, times TBA"]];
+// NCAA.com — FBS postseason: CFP + Illinois + ranked-vs-ranked bowls (Eastern time, away, rank, home, rank, note, TV)
+const CFB=[["2026-12-18T20:00","Indiana",9,"BYU",8,"College Football Playoff First Round","ESPN"],["2026-12-19T12:00","Iowa",11,"Tennessee",6,"College Football Playoff First Round","ABC/ESPN"],["2026-12-19T15:30","Boise State",12,"Texas",5,"College Football Playoff First Round","TNT/truTV/HBO Max"],["2026-12-19T19:30","Texas Tech",10,"Miami",7,"College Football Playoff First Round","TNT/truTV/HBO Max"],["2026-12-26T15:30","Illinois",0,"North Carolina",0,"Duke's Mayo Bowl · Charlotte","ABC"],["2026-12-29T21:00","Houston",18,"Oregon",17,"Alamo Bowl · San Antonio","ESPN"],["2026-12-30T19:30","TBD",0,"Utah",2,"College Football Playoff Quarterfinal · Fiesta Bowl","TNT/truTV/HBO Max"],["2026-12-31T15:45","USC",12,"Ole Miss",21,"Las Vegas Bowl","ESPN"],["2027-01-01T12:00","TBD",0,"Notre Dame",3,"College Football Playoff Quarterfinal · Cotton Bowl","TNT/truTV/HBO Max"],["2027-01-01T16:00","TBD",0,"Georgia",1,"College Football Playoff Quarterfinal · Peach Bowl","ESPN"],["2027-01-01T20:00","TBD",0,"Wake Forest",4,"College Football Playoff Quarterfinal · Rose Bowl","ESPN"],["2027-01-02T12:00","Oklahoma",14,"Wisconsin",25,"Citrus Bowl","ABC"],["2027-01-14T19:30","TBD",0,"TBD",0,"College Football Playoff Semifinal · Orange Bowl","TNT/truTV/HBO Max"],["2027-01-15T19:30","TBD",0,"TBD",0,"College Football Playoff Semifinal · Sugar Bowl","ABC/ESPN"],["2027-01-25T19:30","TBD",0,"TBD",0,"College Football Playoff National Championship · Las Vegas",""]];
+// NCAA.com — Women's volleyball championship (Central time)
+const VB=[["2026-12-17T17:30","Penn State",2,"Louisville",1,"NCAA Championship Semifinal","ESPN"],["2026-12-17T20:00","Wisconsin",2,"Pittsburgh",1,"NCAA Championship Semifinal","ESPN"]];
+// Formula1.com — 2027 calendar (UTC session starts)
+const F1=[["bahrain","Bahrain Grand Prix",[["Practice 1","2027-03-12T11:30Z"],["Sprint Qualifying","2027-03-12T15:30Z"],["Sprint","2027-03-13T12:00Z"],["Qualifying","2027-03-13T16:00Z"],["Race","2027-03-14T15:00Z"]]],["saudi-arabia","Saudi Arabian Grand Prix",[["Practice 1","2027-03-19T13:30Z"],["Practice 2","2027-03-19T17:00Z"],["Practice 3","2027-03-20T13:30Z"],["Qualifying","2027-03-20T17:00Z"],["Race","2027-03-21T18:00Z"]]],["australia","Australian Grand Prix",[["Practice 1","2027-04-02T01:30Z"],["Sprint Qualifying","2027-04-02T05:30Z"],["Sprint","2027-04-03T01:00Z"],["Qualifying","2027-04-03T05:00Z"],["Race","2027-04-04T05:00Z"]]],["japan","Japanese Grand Prix",[["Practice 1","2027-04-09T02:30Z"],["Sprint Qualifying","2027-04-09T06:30Z"],["Sprint","2027-04-10T02:00Z"],["Qualifying","2027-04-10T06:00Z"],["Race","2027-04-11T06:00Z"]]],["china","Chinese Grand Prix",[["Practice 1","2027-04-16T05:30Z"],["Practice 2","2027-04-16T09:00Z"],["Practice 3","2027-04-17T04:30Z"],["Qualifying","2027-04-17T08:00Z"],["Race","2027-04-18T07:00Z"]]],["miami","Miami Grand Prix",[["Practice 1","2027-04-30T17:30Z"],["Practice 2","2027-04-30T21:00Z"],["Practice 3","2027-05-01T16:30Z"],["Qualifying","2027-05-01T20:00Z"],["Race","2027-05-02T20:00Z"]]],["canada","Canadian Grand Prix",[["Practice 1","2027-05-21T16:30Z"],["Sprint Qualifying","2027-05-21T20:30Z"],["Sprint","2027-05-22T16:00Z"],["Qualifying","2027-05-22T20:00Z"],["Race","2027-05-23T19:00Z"]]],["monaco","Monaco Grand Prix",[["Practice 1","2027-06-04T10:30Z"],["Sprint Qualifying","2027-06-04T14:30Z"],["Sprint","2027-06-05T10:00Z"],["Qualifying","2027-06-05T14:00Z"],["Race","2027-06-06T13:00Z"]]],["portugal","Portuguese Grand Prix",[["Practice 1","2027-06-18T12:30Z"],["Practice 2","2027-06-18T16:00Z"],["Practice 3","2027-06-19T11:30Z"],["Qualifying","2027-06-19T15:00Z"],["Race","2027-06-20T14:00Z"]]],["great-britain","British Grand Prix",[["Practice 1","2027-07-02T11:30Z"],["Sprint Qualifying","2027-07-02T15:30Z"],["Sprint","2027-07-03T11:00Z"],["Qualifying","2027-07-03T15:00Z"],["Race","2027-07-04T14:00Z"]]],["austria","Austrian Grand Prix",[["Practice 1","2027-07-09T11:30Z"],["Practice 2","2027-07-09T15:00Z"],["Practice 3","2027-07-10T10:30Z"],["Qualifying","2027-07-10T14:00Z"],["Race","2027-07-11T13:00Z"]]],["belgium","Belgian Grand Prix",[["Practice 1","2027-07-23T11:30Z"],["Practice 2","2027-07-23T15:00Z"],["Practice 3","2027-07-24T10:30Z"],["Qualifying","2027-07-24T14:00Z"],["Race","2027-07-25T13:00Z"]]],["hungary","Hungarian Grand Prix",[["Practice 1","2027-07-30T11:30Z"],["Practice 2","2027-07-30T15:00Z"],["Practice 3","2027-07-31T10:30Z"],["Qualifying","2027-07-31T14:00Z"],["Race","2027-08-01T13:00Z"]]],["italy","Italian Grand Prix",[["Practice 1","2027-09-03T10:30Z"],["Sprint Qualifying","2027-09-03T14:30Z"],["Sprint","2027-09-04T10:00Z"],["Qualifying","2027-09-04T14:00Z"],["Race","2027-09-05T13:00Z"]]],["spain","Spanish Grand Prix",[["Practice 1","2027-09-10T11:30Z"],["Practice 2","2027-09-10T15:00Z"],["Practice 3","2027-09-11T10:30Z"],["Qualifying","2027-09-11T14:00Z"],["Race","2027-09-12T13:00Z"]]],["azerbaijan","Azerbaijan Grand Prix",[["Practice 1","2027-09-24T08:30Z"],["Practice 2","2027-09-24T12:00Z"],["Practice 3","2027-09-25T08:30Z"],["Qualifying","2027-09-25T12:00Z"],["Race","2027-09-26T11:00Z"]]],["turkey","Turkish Grand Prix",[["Practice 1","2027-10-01T10:30Z"],["Practice 2","2027-10-01T14:00Z"],["Practice 3","2027-10-02T09:30Z"],["Qualifying","2027-10-02T13:00Z"],["Race","2027-10-03T12:00Z"]]],["singapore","Singapore Grand Prix",[["Practice 1","2027-10-08T09:30Z"],["Practice 2","2027-10-08T13:00Z"],["Practice 3","2027-10-09T09:30Z"],["Qualifying","2027-10-09T13:00Z"],["Race","2027-10-10T12:00Z"]]],["united-states","United States Grand Prix",[["Practice 1","2027-10-22T17:30Z"],["Practice 2","2027-10-22T21:00Z"],["Practice 3","2027-10-23T17:30Z"],["Qualifying","2027-10-23T21:00Z"],["Race","2027-10-24T20:00Z"]]],["mexico","Mexico City Grand Prix",[["Practice 1","2027-10-29T17:30Z"],["Practice 2","2027-10-29T21:00Z"],["Practice 3","2027-10-30T17:30Z"],["Qualifying","2027-10-30T21:00Z"],["Race","2027-10-31T20:00Z"]]],["brazil","São Paulo Grand Prix",[["Practice 1","2027-11-05T14:30Z"],["Sprint Qualifying","2027-11-05T18:30Z"],["Sprint","2027-11-06T14:00Z"],["Qualifying","2027-11-06T18:00Z"],["Race","2027-11-07T17:00Z"]]],["las-vegas","Las Vegas Grand Prix",[["Practice 1","2027-11-19T00:30Z"],["Practice 2","2027-11-19T04:00Z"],["Practice 3","2027-11-20T00:30Z"],["Qualifying","2027-11-20T04:00Z"],["Race","2027-11-21T04:00Z"]]],["qatar","Qatar Grand Prix",[["Practice 1","2027-12-03T13:30Z"],["Sprint Qualifying","2027-12-03T17:30Z"],["Sprint","2027-12-04T14:00Z"],["Qualifying","2027-12-04T18:00Z"],["Race","2027-12-05T16:00Z"]]],["united-arab-emirates","Abu Dhabi Grand Prix",[["Practice 1","2027-12-10T09:30Z"],["Sprint Qualifying","2027-12-10T13:30Z"],["Sprint","2027-12-11T10:00Z"],["Qualifying","2027-12-11T14:00Z"],["Race","2027-12-12T13:00Z"]]]];
+</script>
+
+<script>
+{
+const ESPN='https://site.api.espn.com/apis/site/v2/sports/';
+const B1G=['Illinois','Indiana','Iowa','Maryland','Michigan','Michigan State','Minnesota','Nebraska','Northwestern','Ohio State','Penn State','Purdue','Rutgers','Wisconsin','UCLA','USC','Oregon','Washington'];
+const LG=[
+ {k:'nfl',l:'NFL',p:'football/nfl',q:'',mon:[9,10,11,12,1,2]},
+ {k:'cfb',l:'CFB',p:'football/college-football',q:'groups=80&limit=200',near:1},
+ {k:'ill',l:'Illinois'},
+ {k:'mbb',l:'NCAAM',p:'basketball/mens-college-basketball',q:'groups=50&limit=400',near:1},
+ {k:'vb',l:'NCAA VB',p:'volleyball/womens-college-volleyball',q:'limit=300',near:1},
+ {k:'nhl',l:'Blues',p:'hockey/nhl',q:'',near:1},
+ {k:'nba',l:'NBA',p:'basketball/nba',q:'',mon:[4,5,6]},
+ {k:'mlb',l:'Dodgers & Cards'},
+ {k:'f1',l:'F1'}
+];
+const FAV={mbb:['illinois'],cfb:['illinois'],vb:['illinois'],nhl:['stl','blues'],mlb:['dodgers','cardinals']};
+const NEAR=7; // days ahead ESPN is used for Top 25 / live updates
+const DEF={mbbMode:'any',vbMode:'any',cfbMode:'big',spring:false,f1prac:false,showOdds:true,showPast:false,off:[],star:false};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate());
+const ymdDash=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+
+let S;try{S=Object.assign({},DEF,JSON.parse(localStorage.getItem('gp.settings2')||'{}'))}catch(e){S={...DEF}}
+const saveS=()=>{try{localStorage.setItem('gp.settings2',JSON.stringify(S))}catch(e){}};
+
+let view=['today','week','month'].includes(location.hash.slice(1))?location.hash.slice(1):(()=>{try{return localStorage.getItem('gp.view')||'today'}catch(e){return 'today'}})();
+let mOff=0, games=[], errs=new Set(), timer=null, runId=0;
+const mem=new Map();
+
+// ---------- pulled schedules → common shape ----------
+const T=(n,extra)=>Object.assign({n,loc:n},extra||{});
+const nhlTeam=s=>{const [loc,nick,ab]=s.split('|');return {n:nick==='Blues'?'Blues':loc+' '+nick,loc,nick,ab,logo:'https://assets.nhle.com/logos/nhl/svg/'+ab+'_light.svg'}};
+const BAKED=[
+ ...BLUES.map((g,i)=>({id:'b-nhl'+i,lg:'nhl',t:g[0],tv:true,st:'pre',teams:[nhlTeam(g[1]),nhlTeam(g[2])],net:g[3].split('/').filter(x=>x&&x!=='STLNHL').join(', '),src:'NHL.com',link:'https://www.nhl.com/blues/schedule'})),
+ ...ILLINI.map((g,i)=>{const ev=g[2]==='event',t=g[0]+'-06:00';
+   return {id:'b-mbb'+i,lg:'mbb',t,tv:!ev,allDay:ev,st:'pre',fav:true,teams:ev?[]:(g[2]==='at'?[T('Illinois'),T(g[1])]:[T(g[1]),T('Illinois')]),
+   ev:ev?g[1]:'',home:g[2],note:g[4]||'',net:g[3],src:'FightingIllini.com',link:'https://fightingillini.com/sports/mens-basketball/schedule'}}),
+ ...CFB.map((g,i)=>({id:'b-cfb'+i,lg:'cfb',t:g[0]+'-05:00',tv:true,st:'pre',sty:3,teams:[T(g[1],{r:g[2]||99}),T(g[3],{r:g[4]||99})],note:g[5],net:g[6],src:'NCAA.com',link:'https://www.ncaa.com/scoreboard/football/fbs'})),
+ ...VB.map((g,i)=>({id:'b-vb'+i,lg:'vb',t:g[0]+'-06:00',tv:true,st:'pre',sty:3,teams:[T(g[1],{r:g[2]}),T(g[3],{r:g[4]})],note:g[5],net:g[6],src:'NCAA.com',link:'https://www.ncaa.com/scoreboard/volleyball-women/d1'})),
+ ...F1.flatMap(([slug,name,ss])=>ss.map(([s,t])=>({id:'b-f1'+slug+s,lg:'f1',t,tv:true,st:'pre',teams:[],race:name,sess:s,src:'Formula1.com',link:'https://www.formula1.com/en/racing/2027/'+slug})))
+];
+
+// ---------- ESPN ----------
+function norm(e,lg){
+ const c=e.competitions?.[0]||{};
+ const teams=(c.competitors||[]).slice().sort((a,b)=>(a.homeAway==='away'?-1:1)-(b.homeAway==='away'?-1:1)).map(t=>({
+  n:t.team?.shortDisplayName||t.team?.displayName,full:t.team?.displayName,ab:t.team?.abbreviation,loc:t.team?.location,nick:t.team?.name,
+  logo:t.team?.logo,r:t.curatedRank?.current,s:t.score,w:t.winner,conf:t.team?.conferenceId,rec:t.records?.[0]?.summary}));
+ return {id:lg+e.id,lg,t:c.date||e.date,tv:c.timeValid!==false,st:e.status?.type?.state,det:e.status?.type?.shortDetail,
+  note:c.notes?.[0]?.headline||'',sty:e.season?.type,teams,src:'ESPN',
+  net:[...new Set((c.broadcasts||[]).flatMap(b=>b.names||[]))].join(', '),
+  odds:c.odds?.[0]?.details,link:(e.links||[]).find(l=>l.href?.startsWith('https://'))?.href};
+}
+const ttl=d=>{const t=ymd(new Date());return d===t?60e3:d<t?6*3600e3:20*60e3};
+async function espnDay(lg,d){
+ const key=lg.k+':'+d,hit=mem.get(key);
+ if(hit&&Date.now()-hit.at<ttl(d))return hit.g;
+ const r=await fetch(ESPN+lg.p+'/scoreboard?dates='+d+(lg.q?'&'+lg.q:''));
+ if(!r.ok)throw new Error(r.status);
+ const g=((await r.json()).events||[]).map(e=>norm(e,lg.k));
+ mem.set(key,{at:Date.now(),g});return g;
+}
+
+// ---------- MLB.com (Dodgers 119, Cardinals 138) ----------
+async function mlb(a,b){
+ const types='R,F,D,L,W'+(S.spring?',S':'');
+ const key='mlb:'+ymd(a)+ymd(b)+types,hit=mem.get(key);
+ if(hit&&Date.now()-hit.at<60e3)return hit.g;
+ const r=await fetch(`https://statsapi.mlb.com/api/v1/schedule?sportId=1&teamId=119,138&startDate=${ymdDash(a)}&endDate=${ymdDash(b)}&gameType=${types}&hydrate=broadcasts(all),team,linescore`);
+ if(!r.ok)throw new Error(r.status);
+ const g=((await r.json()).dates||[]).flatMap(d=>d.games).map(x=>{
+  const tm=s=>({n:s.team.teamName,full:s.team.name,ab:s.team.abbreviation,loc:s.team.locationName,nick:s.team.teamName,
+   logo:'https://www.mlbstatic.com/team-logos/'+s.team.id+'.svg',s:s.score,w:s.isWinner,rec:s.leagueRecord?`${s.leagueRecord.wins}-${s.leagueRecord.losses}`:''});
+  const ab=x.status.abstractGameState, ls=x.linescore;
+  const favIds=[119,138],mine=new Set([x.teams.away.team.id,x.teams.home.team.id].filter(id=>favIds.includes(id)));
+  const net=[...new Set((x.broadcasts||[]).filter(b=>b.type==='TV'&&(b.isNational||[...mine].some(id=>(b.homeAway==='home'?x.teams.home.team.id:x.teams.away.team.id)===id))).map(b=>b.name))].join(', ');
+  return {id:'mlb'+x.gamePk,lg:'mlb',t:x.gameDate,tv:!x.status.startTimeTBD,
+   st:ab==='Live'?'in':ab==='Final'?'post':'pre',det:ab==='Live'&&ls?`${ls.inningHalf==='Top'?'Top':'Bot'} ${ls.currentInningOrdinal}`:x.status.detailedState,
+   note:x.gameType==='S'?'Spring Training':(x.seriesDescription&&x.gameType!=='R'?x.seriesDescription:''),sty:x.gameType==='R'||x.gameType==='S'?2:3,
+   teams:[tm(x.teams.away),tm(x.teams.home)],net,src:'MLB.com',link:'https://www.mlb.com/gameday/'+x.gamePk}});
+ mem.set(key,{at:Date.now(),g});return g;
+}
+
+// ---------- load ----------
+function range(){
+ const t=today();
+ if(view==='today')return [t,t];
+ if(view==='week')return [t,addD(t,6)];
+ const f=new Date(t.getFullYear(),t.getMonth()+mOff,1), l=new Date(f.getFullYear(),f.getMonth()+1,0);
+ return [mOff===0?t:f,l];
+}
+const lc=s=>(s||'').toLowerCase();
+const tKeys=t=>[t.n,t.full,t.ab,t.loc,t.nick].filter(Boolean).map(lc);
+const tbd=g=>!g.teams.length||g.teams.some(t=>/^tbd$|^tba$/i.test(t.n||'TBD'));
+const sameGame=(b,e)=>b.lg===e.lg&&Math.abs(new Date(b.t)-new Date(e.t))<=(tbd(b)||tbd(e)?90:240)*60e3&&
+ (tbd(b)||tbd(e)?true:b.teams.some(t=>e.teams.some(u=>tKeys(t).some(k=>tKeys(u).includes(k)))));
+async function load(){
+ const id=++runId;const [a,b]=range();errs.clear();
+ const t0=today(),nearEnd=addD(t0,NEAR-1);
+ const days=[];for(let d=new Date(a);d<=b;d=addD(d,1))days.push(new Date(d));
+ const jobs=[];
+ for(const lg of LG){
+  if(lg.k==='mlb'){jobs.push(()=>mlb(a,b).catch(()=>{errs.add('MLB.com');return[]}));continue}
+  if(!lg.p)continue;
+  for(const d of days){
+   if(lg.near&&d>nearEnd)continue;
+   if(lg.mon&&!lg.mon.includes(d.getMonth()+1))continue;
+   jobs.push(()=>espnDay(lg,ymd(d)).catch(()=>{errs.add('ESPN '+lg.l);return[]}));
+  }
+ }
+ const out=[];let done=0,i=0;const prog=$('prog');prog.style.width='4%';
+ const worker=async()=>{while(i<jobs.length&&id===runId){const j=jobs[i++];out.push(...await j());done++;prog.style.width=(4+96*done/jobs.length)+'%'}};
+ await Promise.all(Array.from({length:8},worker));
+ if(id!==runId)return;
+ setTimeout(()=>prog.style.width='0',300);
+ const lo=a.getTime(),hi=addD(b,1).getTime(),inR=g=>{const t=new Date(g.t).getTime();return t>=lo&&t<hi};
+ const live=out.filter(inR), seen=new Set();
+ const espn=live.filter(g=>!seen.has(g.id)&&seen.add(g.id));
+ // a pulled game is replaced by ESPN's copy (scores, live status, updated matchups) when ESPN has it
+ const baked=BAKED.filter(inR).filter(bg=>{const m=espn.find(e=>sameGame(bg,e));if(m){m.fav=m.fav||bg.fav;if(!m.note)m.note=bg.note;return false}return true});
+ games=[...baked,...espn];
+ render();
+ clearTimeout(timer);
+ if(view==='today'&&games.some(g=>g.st==='in'))timer=setTimeout(load,60e3);
+}
+
+// ---------- rules ----------
+const isFav=g=>g.fav||(FAV[g.lg]||[]).some(f=>g.teams.some(t=>tKeys(t).includes(f)));
+const ck=g=>g.lg==='mbb'&&isFav(g)?'ill':g.lg; // chip a game belongs to
+const rk=t=>t.r&&t.r<=25;
+const b1g=t=>t.conf==='7'||B1G.includes(t.loc);
+function why(g){
+ const fav=isFav(g),T=g.teams,anyR=T.some(rk),bothR=T.length===2&&T.every(rk),tags=[];
+ switch(g.lg){
+  case 'nfl':return {tags,fav,big:/playoff|wild card|divisional|championship|super bowl/i.test(g.note)};
+  case 'mlb':return {tags,fav:true,big:g.sty===3};
+  case 'nba':if(g.sty!==3&&g.sty!==5)return null;return {tags,fav,big:true};
+  case 'nhl':if(!fav)return null;return {tags,fav,big:g.sty===3};
+  case 'cfb':{const cfp=/college football playoff|cfp/i.test(g.note),title=/championship/i.test(g.note)&&g.sty!==3;
+   if(!fav&&!cfp&&!title&&!(S.cfbMode==='big'&&bothR))return null;
+   if(cfp)tags.push('CFP');else if(bothR)tags.push('Top 25 clash');
+   return {tags,fav,big:cfp||title||fav};}
+  case 'mbb':{if(g.allDay)return {tags:['Illinois'],fav:true,big:true};
+   const tourney=g.sty===3,B=T.some(b1g);
+   if(!(fav||tourney||(S.mbbMode==='both'?bothR:anyR)||(S.mbbMode!=='rank'&&B)))return null;
+   if(bothR)tags.push('Top 25 clash');if(B&&T.every(b1g))tags.push('Big Ten');
+   return {tags,fav,big:fav||bothR||(tourney&&/final|elite|sweet/i.test(g.note))};}
+  case 'vb':{const tourney=g.sty===3;
+   if(!fav&&!tourney&&!(S.vbMode==='both'?bothR:anyR))return null;
+   if(tourney)tags.push('NCAA Tournament');else if(bothR)tags.push('Top 25 clash');
+   return {tags,fav,big:fav||bothR||(tourney&&/semifinal|championship$/i.test(g.note))};}
+  case 'f1':if(!S.f1prac&&/^Practice/.test(g.sess))return null;return {tags,fav,big:g.sess==='Race'};
+ }
+ return {tags,fav,big:false};
+}
+
+// ---------- render ----------
+const tfmt=new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'});
+const lab=k=>({mbb:'NCAAM',nhl:'NHL',mlb:'MLB'}[k]||LG.find(l=>l.k===k)?.l||k);
+function when(g){
+ const L=`<span class="lg">${esc(lab(g.lg))}</span>`;
+ if(g.st==='in')return `<div class="when live">${esc(g.det||'Live')}${L}</div>`;
+ if(g.st==='post')return `<div class="when post">${esc(/final/i.test(g.det||'')?g.det:'Final')}${L}</div>`;
+ if(/postponed|cancel|delayed|suspended/i.test(g.det||''))return `<div class="when post">${esc(g.det)}${L}</div>`;
+ return `<div class="when">${g.allDay?'TBA':g.tv?esc(tfmt.format(new Date(g.t))):'TBD'}${L}</div>`;
+}
+function team(t,g){
+ const showSc=g.st!=='pre'&&t.s!=null;
+ const lose=g.st==='post'&&g.teams.some(x=>x.w)&&!t.w;
+ const logo=t.logo&&t.logo.startsWith('https://')?`<img src="${esc(t.logo)}" alt="" loading="lazy" onerror="this.remove()">`:'';
+ return `<div class="tm${lose?' lose':''}">${logo}${rk(t)?`<span class="rk">${esc(t.r)}</span>`:''}<span class="nm">${esc(t.n||'TBD')}</span>${t.rec&&!showSc?`<span class="rec">${esc(t.rec)}</span>`:''}${showSc?`<span class="sc">${esc(t.s)}</span>`:''}</div>`;
+}
+function card(g,w){
+ let body;
+ if(g.lg==='f1')body=`<div class="tm"><span class="nm">${esc(g.sess)}</span></div><div class="tm"><span class="rec">${esc(g.race)}</span></div>`;
+ else if(g.allDay)body=`<div class="tm"><span class="nm">Illinois · ${esc(g.ev)}</span></div>`;
+ else body=g.teams.map(t=>team(t,g)).join('');
+ const ha=g.home==='at'?'Away':g.home==='n'?'Neutral site':'';
+ const meta=[g.note&&`<span class="note">${esc(g.note)}</span>`,ha&&`<span>${ha}</span>`,
+  ...w.tags.map(t=>`<span class="tag${/CFP|clash|Tournament/.test(t)?' big':''}">${esc(t)}</span>`),
+  g.net&&`<span>📺 ${esc(g.net)}</span>`,S.showOdds&&g.odds&&g.st==='pre'&&`<span>${esc(g.odds)}</span>`].filter(Boolean).join('');
+ const tag=g.link?'a':'div';
+ return `<${tag} class="g${w.fav?' fav':''}${g.st==='in'?' live':''}"${g.link?` href="${esc(g.link)}" target="_blank" rel="noopener"`:''}>${when(g)}<div>${body}</div>${meta?`<div class="meta">${meta}</div>`:''}</${tag}>`;
+}
+const dfmt=new Intl.DateTimeFormat(undefined,{weekday:'long'}),dfmt2=new Intl.DateTimeFormat(undefined,{month:'short',day:'numeric'});
+function render(){
+ const shown=[],counts={};
+ for(const g of games){const w=why(g);if(!w)continue;
+  if(view!=='today'&&!S.showPast&&g.st==='post')continue;
+  counts[ck(g)]=(counts[ck(g)]||0)+1;
+  if(S.off.includes(ck(g)))continue;
+  if(S.star&&!w.big&&!w.fav)continue;
+  shown.push([g,w]);}
+ $('chips').innerHTML=LG.map(l=>`<button class="chip" data-k="${l.k}" aria-pressed="${!S.off.includes(l.k)}">${esc(l.l)}<b>${counts[l.k]||0}</b></button>`).join('');
+ shown.sort((a,b)=>new Date(a[0].t)-new Date(b[0].t));
+ if(view==='today')shown.sort((a,b)=>(a[0].st==='in'?0:1)-(b[0].st==='in'?0:1));
+ const allDown=errs.size>=3;
+ let html=errs.size?`<div class="err">${allDown?'No internet access here. If you opened this inside a preview window, download the file and open it in Chrome or Safari instead. Saved schedules still show below.':`Couldn't reach: ${esc([...errs].join(', '))}. Tap ↻ to retry.`}</div>`:'';
+ if(!shown.length){
+  html+=`<div class="empty">Nothing on your radar ${view==='today'?'today':'in this stretch'}. ${S.star?'Try turning off ★ Big games.':''}</div>`;
+  if(view==='today'){
+   const now=Date.now(),next=BAKED.filter(g=>new Date(g.t)>now&&!S.off.includes(ck(g))&&why(g)).sort((a,b)=>new Date(a.t)-new Date(b.t)).slice(0,5);
+   if(next.length){html+=`<div class="day"><h2>Coming up</h2></div>`;let cur='';
+    for(const g of next){const d=new Date(g.t),k=ymd(d);if(k!==cur){cur=k;html+=`<div class="day"><small>${esc(dfmt.format(d)+', '+dfmt2.format(d))}</small></div>`}html+=card(g,why(g))}}
+  }
+ }
+ const k0=ymd(new Date()),k1=ymd(addD(new Date(),1));let cur='';
+ for(const [g,w] of shown){const d=new Date(g.t),k=ymd(d);
+  if(k!==cur){cur=k;html+=`<div class="day"><h2>${esc(k===k0?'Today':k===k1?'Tomorrow':dfmt.format(d))}</h2><small>${esc(dfmt2.format(d))}</small></div>`}
+  html+=card(g,w);}
+ $('list').innerHTML=html;
+}
+function setView(v){
+ view=v;try{localStorage.setItem('gp.view',v)}catch(e){}if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);
+ document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));
+ $('mnav').hidden=v!=='month';
+ const f=new Date(new Date().getFullYear(),new Date().getMonth()+mOff,1);
+ $('mlabel').textContent=f.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+ $('mprev').disabled=mOff<=0;
+ $('list').innerHTML='<div class="empty">Loading schedule…</div>';
+ load();
+}
+
+// ---------- events ----------
+$('foot').textContent=`Schedules pulled ${PULLED} from NHL.com (Blues), FightingIllini.com (Illinois hoops), NCAA.com (football & volleyball postseason) and Formula1.com (2027 calendar). Live from MLB.com (Dodgers & Cardinals) and ESPN (NFL, NBA playoffs, Top 25 and scores for the next ${NEAR} days).`;
+document.querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setView(b.dataset.v)});
+window.addEventListener('hashchange',()=>{const v=location.hash.slice(1);if(['today','week','month'].includes(v)&&v!==view)setView(v)});
+$('mprev').onclick=()=>{if(mOff>0){mOff--;setView('month')}};
+$('mnext').onclick=()=>{mOff++;setView('month')};
+$('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.k;
+ S.off=S.off.includes(k)?S.off.filter(x=>x!==k):[...S.off,k];saveS();render()});
+$('star').onclick=()=>{S.star=!S.star;$('star').setAttribute('aria-pressed',S.star);saveS();render()};
+$('star').setAttribute('aria-pressed',S.star);
+$('refresh').onclick=()=>{mem.clear();load()};
+$('gear').onclick=()=>{
+ for(const k of ['mbbMode','vbMode','cfbMode'])$(k).value=S[k];
+ for(const k of ['spring','f1prac','showOdds','showPast'])$(k).checked=S[k];
+ $('dlg').showModal();
+};
+$('sform').addEventListener('submit',e=>{
+ if(e.submitter?.value!=='save')return;
+ const springWas=S.spring;
+ for(const k of ['mbbMode','vbMode','cfbMode'])S[k]=$(k).value;
+ for(const k of ['spring','f1prac','showOdds','showPast'])S[k]=$(k).checked;
+ saveS();if(S.spring!==springWas)load();else render();
+});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&view==='today')load()});
+setView(view);
+}
+</script>
+</body>
+</html>
