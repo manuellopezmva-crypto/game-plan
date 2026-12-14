@@ -138,6 +138,7 @@ const LG=[
  {k:'nfl',l:'NFL',p:'football/nfl',q:'',mon:[9,10,11,12,1,2]},
  {k:'cfb',l:'CFB',p:'football/college-football',q:'groups=80&limit=200',near:1},
  {k:'ill',l:'Illinois'},
+ {k:'b1g',l:'Big Ten'},
  {k:'mbb',l:'NCAAM',p:'basketball/mens-college-basketball',q:'groups=50&limit=400',near:1},
  {k:'vb',l:'NCAA VB',p:'volleyball/womens-college-volleyball',q:'limit=300',near:1},
  {k:'nhl',l:'Blues',p:'hockey/nhl',q:'',near:1},
@@ -263,7 +264,7 @@ async function load(){
 
 // ---------- rules ----------
 const isFav=g=>g.fav||(FAV[g.lg]||[]).some(f=>g.teams.some(t=>tKeys(t).includes(f)));
-const ck=g=>g.lg==='mbb'&&isFav(g)?'ill':g.lg; // chip a game belongs to
+const ck=g=>g.lg!=='mbb'?g.lg:isFav(g)?'ill':g.teams.some(b1g)?'b1g':'mbb'; // chip a game belongs to: Illinois, other Big Ten, or other NCAAM
 const rk=t=>t.r&&t.r<=25;
 const b1g=t=>t.conf==='7'||B1G.includes(t.loc);
 function why(g){
